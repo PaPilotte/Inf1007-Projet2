@@ -73,13 +73,14 @@ def pipeline_simule(monkeypatch, tmp_path, donnees_marathon):
     modele.entrainer.return_value = resultats
 
     y_reel = np.array([10000, 12000, 14000])
-    y_predit = np.array([10100, 11900, 13900])
+    y_predit = np.array([10100, 12000, 13900])
     modele.donnees_test.return_value = (y_reel, y_predit)
 
     charger = Mock(return_value=donnees_marathon)
     tracer_exploration = Mock()
     tracer_predictions = Mock()
     afficher = Mock()
+    comparer = Mock()  # NEW: stand-in for comparer_modeles
 
     monkeypatch.setattr(
         module_entrainement, "charger_donnees", charger
@@ -101,6 +102,11 @@ def pipeline_simule(monkeypatch, tmp_path, donnees_marathon):
         module_entrainement,
         "afficher_resultats",
         afficher
+    )
+    monkeypatch.setattr(  # NEW: replace the real comparison during tests
+        module_entrainement,
+        "comparer_modeles",
+        comparer
     )
 
     monkeypatch.setattr(
@@ -127,6 +133,7 @@ def pipeline_simule(monkeypatch, tmp_path, donnees_marathon):
         "tracer_exploration": tracer_exploration,
         "tracer_predictions": tracer_predictions,
         "afficher": afficher,
+        "comparer": comparer,  # NEW: exposed to the tests
         "dossier": tmp_path / "graphiques",
         "y_reel": y_reel,
         "y_predit": y_predit,
@@ -151,6 +158,7 @@ def test_pipeline_entraine_et_sauvegarde(pipeline_simule):
     simulation["afficher"].assert_called_once_with(
         simulation["resultats"]
     )
+    simulation["comparer"].assert_called_once_with(simulation["donnees"])  # NEW
 
     simulation["modele"].donnees_test.assert_called_once()
 
